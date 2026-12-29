@@ -19,10 +19,11 @@ def mine_from_po_to_po(oldfilename, newfilename, ignore_case):
 
     olddict = {}
     for line in oldfd:
+        line = line.rstrip('\r\n')
         if line[0:5] == 'msgid':
-            key = line[7:-2]
+            key = line[7:-1]
         if line[0:6] == 'msgstr':
-            value = line[8:-2]
+            value = line[8:-1]
             if value == '':
                 continue;
             if ignore_case:
@@ -30,27 +31,15 @@ def mine_from_po_to_po(oldfilename, newfilename, ignore_case):
             else:
                 olddict[key] = value;
 
-    newdict = {}
     for line in newfd:
-        msgstr_flag = False
         if line[0:5] == 'msgid':
-            key = line[7:-2]
-        if line[0:6] == 'msgstr':
-            value = line[8:-2]
-            msgstr_flag = True
-
-        if ignore_case:
-            if msgstr_flag and value == '' and  key.lower() in olddict:
-                print('found a match for %s' % (key))
-                output.write('msgstr "%s"\n' % (olddict[key.lower()]))
-            else:
-                output.write(line);
-        else:
-            if msgstr_flag and value == '' and  key in olddict:
-                output.write('msgstr "%s"\n' % (olddict[key]))
-                print('found a match for %s' % (key))
-            else:
-                output.write(line);
+            key = line.rstrip('\r\n')[7:-1]
+        elif line.rstrip('\r\n') == 'msgstr ""':
+            translation = olddict.get(key.lower() if ignore_case else key)
+            if translation:
+                print(f'found a match for {key}')
+                line = line.replace('""', f'"{translation}"', 1)
+        output.write(line)
 
     output.close()
 
