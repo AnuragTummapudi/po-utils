@@ -14,13 +14,23 @@ class TestPo2Po(unittest.TestCase):
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(tmp.name)  # po2po writes tmp.po in the current folder
 
-    def run_po2po(self, new_text, ignore_case):
-        for name, text in (("old.po", OLD), ("new.po", new_text)):
-            with open(name, "w", encoding="utf-8") as f:
+    def run_po2po(self, new_text, ignore_case, old_text=OLD):
+        for name, text in (("old.po", old_text), ("new.po", new_text)):
+            with open(name, "w", encoding="utf-8", newline="") as f:
                 f.write(text)
         mine_from_po_to_po("old.po", "new.po", ignore_case)
-        with open("tmp.po", encoding="utf-8") as f:
+        with open("tmp.po", encoding="utf-8", newline="") as f:
             return f.read()
+
+    def test_preserves_target_line_endings(self):
+        old = 'msgid "hello"\nmsgstr "namaste"'
+        new = 'msgid "hello"\r\nmsgstr ""\r\n'
+        expected = 'msgid "hello"\r\nmsgstr "namaste"\r\n'
+        self.assertEqual(self.run_po2po(new, False, old), expected)
+
+    def test_last_translation_without_newline_is_kept(self):
+        new = 'msgid "HELLO"\nmsgstr "x"'
+        self.assertEqual(self.run_po2po(new, True), new)
 
     def test_multiline_translation_is_kept(self):
         new = 'msgid "hello"\nmsgstr ""\n"bonjour"\n'
